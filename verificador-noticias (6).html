@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desfake — Verificador de Notícias</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:   #0D1B2A;
+    --navy2:  #162032;
+    --navy3:  #1E2D40;
+    --ice:    #F0F4F8;
+    --muted:  #8A9BB0;
+    --red:    #E63946;
+    --green:  #2DC653;
+    --gold:   #FFD166;
+    --white:  #FFFFFF;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--navy);
+    color: var(--ice);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 48px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,27,42,.92);
+    backdrop-filter: blur(12px);
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo span { color: var(--gold); }
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    display: inline-block;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .5; transform: scale(.7); }
+  }
+  .header-tag {
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 72px 24px 56px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -120px; left: 50%;
+    transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,209,102,.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 6vw, 4.2rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 18px;
+  }
+  .hero h1 em { font-style: normal; color: var(--gold); }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 1.05rem;
+    max-width: 480px;
+    margin: 0 auto 48px;
+    line-height: 1.6;
+  }
+
+  /* ── BALANCE ANIMATION ── */
+  .balance-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 52px;
+    gap: 0;
+    position: relative;
+  }
+  .balance-label {
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    width: 80px;
+    text-align: center;
+  }
+  .balance-label.false-lbl { color: var(--red); }
+  .balance-label.true-lbl  { color: var(--green); }
+  .balance-svg { width: 160px; height: 90px; }
+
+  /* ── MAIN CARD ── */
+  .card {
+    background: var(--navy2);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 20px;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 36px 40px;
+  }
+  .card-label {
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+
+  textarea {
+    width: 100%;
+    background: rgba(0,0,0,.25);
+    border: 1.5px solid rgba(255,255,255,.1);
+    border-radius: 12px;
+    color: var(--ice);
+    font-family: 'Inter', sans-serif;
+    font-size: .95rem;
+    line-height: 1.6;
+    padding: 18px 20px;
+    resize: vertical;
+    min-height: 150px;
+    outline: none;
+    transition: border-color .25s;
+  }
+  textarea:focus { border-color: var(--gold); }
+  textarea::placeholder { color: var(--muted); }
+
+  .btn-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .btn-analyze {
+    background: var(--gold);
+    color: var(--navy);
+    font-family: 'Inter', sans-serif;
+    font-size: .9rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 14px 32px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .15s, opacity .15s;
+    flex-shrink: 0;
+  }
+  .btn-analyze:hover { transform: translateY(-2px); opacity: .9; }
+  .btn-analyze:active { transform: translateY(0); }
+  .btn-clear {
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-size: .85rem;
+    font-weight: 500;
+    padding: 14px 20px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: color .2s, border-color .2s;
+  }
+  .btn-clear:hover { color: var(--ice); border-color: rgba(255,255,255,.25); }
+
+  .char-count {
+    margin-left: auto;
+    font-size: .78rem;
+    color: var(--muted);
+  }
+
+  /* ── RESULT ── */
+  #result {
+    max-width: 720px;
+    margin: 28px auto 0;
+    display: none;
+  }
+  .result-card {
+    border-radius: 20px;
+    padding: 32px 36px;
+    border: 2px solid;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+  }
+  .result-card.fake {
+    background: rgba(230,57,70,.08);
+    border-color: rgba(230,57,70,.35);
+  }
+  .result-card.fake::before { background: var(--red); }
+  .result-card.true {
+    background: rgba(45,198,83,.08);
+    border-color: rgba(45,198,83,.35);
+  }
+  .result-card.true::before { background: var(--green); }
+  .result-card.uncertain {
+    background: rgba(255,209,102,.08);
+    border-color: rgba(255,209,102,.35);
+  }
+  .result-card.uncertain::before { background: var(--gold); }
+
+  .result-verdict {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .verdict-icon {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+  .fake .verdict-icon { background: rgba(230,57,70,.2); }
+  .true .verdict-icon { background: rgba(45,198,83,.2); }
+  .uncertain .verdict-icon { background: rgba(255,209,102,.2); }
+
+  .verdict-label {
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .fake .verdict-label   { color: var(--red); }
+  .true .verdict-label   { color: var(--green); }
+  .uncertain .verdict-label { color: var(--gold); }
+
+  .verdict-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  /* Score bar */
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .score-bar-bg {
+    flex: 1;
+    height: 8px;
+    border-radius: 99px;
+    background: rgba(255,255,255,.08);
+    overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+  .fake   .score-bar-fill { background: var(--red); }
+  .true   .score-bar-fill { background: var(--green); }
+  .uncertain .score-bar-fill { background: var(--gold); }
+  .score-pct {
+    font-size: .85rem;
+    font-weight: 700;
+    min-width: 36px;
+    text-align: right;
+  }
+  .fake   .score-pct { color: var(--red); }
+  .true   .score-pct { color: var(--green); }
+  .uncertain .score-pct { color: var(--gold); }
+
+  /* Signals */
+  .signals-title {
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .signals-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .signal-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: .88rem;
+    line-height: 1.5;
+  }
+  .signal-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+  .signal-dot.bad  { background: var(--red); }
+  .signal-dot.good { background: var(--green); }
+  .signal-dot.warn { background: var(--gold); }
+
+  .divider {
+    height: 1px;
+    background: rgba(255,255,255,.07);
+    margin: 24px 0;
+  }
+
+  .result-tip {
+    font-size: .82rem;
+    color: var(--muted);
+    line-height: 1.6;
+    padding: 14px 18px;
+    background: rgba(255,255,255,.04);
+    border-radius: 10px;
+    border-left: 3px solid var(--gold);
+  }
+  .result-tip strong { color: var(--ice); }
+
+  /* ── HOW IT WORKS ── */
+  .section {
+    max-width: 720px;
+    margin: 64px auto;
+    padding: 0 24px;
+  }
+  .section-eyebrow {
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    margin-bottom: 32px;
+  }
+  .criteria-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .criteria-item {
+    background: var(--navy2);
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 14px;
+    padding: 22px 20px;
+  }
+  .criteria-icon { font-size: 1.5rem; margin-bottom: 10px; }
+  .criteria-name {
+    font-size: .9rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .criteria-desc {
+    font-size: .8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid rgba(255,255,255,.06);
+    padding: 28px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .footer-logo {
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    font-size: 1.1rem;
+  }
+  .footer-logo span { color: var(--gold); }
+  .footer-note {
+    font-size: .78rem;
+    color: var(--muted);
+  }
+
+  /* ── LOADING ── */
+  .loading-wrap {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+    justify-content: center;
+  }
+  .loading-wrap.visible { display: flex; }
+  .spinner {
+    width: 22px; height: 22px;
+    border: 2.5px solid rgba(255,209,102,.2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 600px) {
+    header { padding: 16px 20px; }
+    .hero { padding: 52px 20px 40px; }
+    .card { padding: 24px 20px; }
+    .result-card { padding: 24px 20px; }
+    footer { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    Desfake<span>Check</span>
+  </div>
+  <div class="header-tag">Verificador de Notícias</div>
+</header>
+
+<section class="hero">
+  <p class="hero-eyebrow">Análise Heurística de Conteúdo</p>
+  <h1>A verdade não tem <em>medo</em><br>do escrutínio</h1>
+  <p class="hero-sub">Cole o texto de uma notícia e nossa análise detecta padrões linguísticos, clickbait e red flags comuns em desinformação.</p>
+
+  <!-- BALANCE SVG ANIMATION -->
+  <div class="balance-wrap">
+    <div class="balance-label false-lbl">FALSO</div>
+    <svg class="balance-svg" id="balanceSvg" viewBox="0 0 160 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Pole -->
+      <line x1="80" y1="15" x2="80" y2="70" stroke="rgba(240,244,248,0.25)" stroke-width="2"/>
+      <!-- Base -->
+      <rect x="60" y="68" width="40" height="6" rx="3" fill="rgba(240,244,248,0.15)"/>
+      <!-- Pivot circle -->
+      <circle cx="80" cy="15" r="4" fill="#FFD166"/>
+      <!-- Beam (animated) -->
+      <g id="beam" transform-origin="80 15">
+        <line x1="30" y1="28" x2="130" y2="28" stroke="rgba(240,244,248,0.5)" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Left pan string -->
+        <line x1="30" y1="28" x2="30" y2="48" stroke="rgba(240,244,248,0.3)" stroke-width="1.5"/>
+        <!-- Right pan string -->
+        <line x1="130" y1="28" x2="130" y2="48" stroke="rgba(240,244,248,0.3)" stroke-width="1.5"/>
+        <!-- Left pan -->
+        <rect id="panLeft" x="18" y="47" width="24" height="6" rx="3" fill="#E63946" opacity=".8"/>
+        <!-- Right pan -->
+        <rect id="panRight" x="118" y="47" width="24" height="6" rx="3" fill="#2DC653" opacity=".8"/>
+      </g>
+    </svg>
+    <div class="balance-label true-lbl">VERDADE</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Cole o texto da notícia aqui</div>
+    <textarea id="newsText" placeholder="Ex: URGENTE!!! Cientistas descobriram que beber café cura TODOS os tipos de câncer! O governo não quer que você saiba disso..."></textarea>
+    <div class="btn-row">
+      <button class="btn-analyze" onclick="analyze()">🔍 Analisar Notícia</button>
+      <button class="btn-clear" onclick="clearAll()">Limpar</button>
+      <span class="char-count" id="charCount">0 caracteres</span>
+    </div>
+  </div>
+
+  <div class="loading-wrap" id="loading">
+    <div class="spinner"></div>
+    <span style="color:var(--muted); font-size:.9rem;">Analisando padrões linguísticos…</span>
+  </div>
+</section>
+
+<div id="result"></div>
+
+<!-- HOW IT WORKS -->
+<section class="section">
+  <p class="section-eyebrow">Metodologia</p>
+  <p class="section-title">O que analisamos</p>
+  <div class="criteria-grid">
+    <div class="criteria-item">
+      <div class="criteria-icon">⚡</div>
+      <div class="criteria-name">Linguagem de Choque</div>
+      <div class="criteria-desc">Palavras como URGENTE, EXCLUSIVO, SURPREENDENTE em excesso são red flags clássicos de clickbait.</div>
+    </div>
+    <div class="criteria-item">
+      <div class="criteria-icon">😱</div>
+      <div class="criteria-name">Apelo Emocional</div>
+      <div class="criteria-desc">Manipulação via medo, raiva ou comoção sem embasamento factual é técnica de desinformação.</div>
+    </div>
+    <div class="criteria-item">
+      <div class="criteria-icon">🔤</div>
+      <div class="criteria-name">Uso de Caps Lock</div>
+      <div class="criteria-desc">Textos com excesso de letras maiúsculas tendem a ser sensacionalistas ou emocionalmente manipuladores.</div>
+    </div>
+    <div class="criteria-item">
+      <div class="criteria-icon">📣</div>
+      <div class="criteria-name">Conspiracionismo</div>
+      <div class="criteria-desc">Frases como "o governo esconde", "a mídia não mostra" são padrões típicos de teorias conspiratórias.</div>
+    </div>
+    <div class="criteria-item">
+      <div class="criteria-icon">📊</div>
+      <div class="criteria-name">Fontes e Dados</div>
+      <div class="criteria-desc">Ausência de referências a estudos, especialistas ou instituições reduz a credibilidade do texto.</div>
+    </div>
+    <div class="criteria-item">
+      <div class="criteria-icon">🔢</div>
+      <div class="criteria-name">Quantificações Vagas</div>
+      <div class="criteria-desc">"Milhões de pessoas", "pesquisas mostram" sem citação específica são sinais de alegações infundadas.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Desfake<span>Check</span></div>
+  <div class="footer-note">Análise heurística — não substitui verificação profissional de fatos.</div>
+</footer>
+
+<script>
+  // Character counter
+  document.getElementById('newsText').addEventListener('input', function() {
+    document.getElementById('charCount').textContent = this.value.length + ' caracteres';
+  });
+
+  // Balance idle animation
+  (function() {
+    const beam = document.getElementById('beam');
+    let t = 0;
+    function animate() {
+      t += 0.018;
+      const angle = Math.sin(t) * 12;
+      beam.setAttribute('transform', `rotate(${angle}, 80, 15)`);
+      requestAnimationFrame(animate);
+    }
+    animate();
+  })();
+
+  // ── ANALYSIS ENGINE ──
+
+  // Celebridades / figuras públicas falecidas ou muito improváveis de aparecer em notícias virais
+  const DEAD_OR_IMPLAUSIBLE = [
+    'michael jackson', 'elvis presley', 'tupac', 'biggie', 'amy winehouse',
+    'freddie mercury', 'john lennon', 'marilyn monroe', 'princess diana', 'diana',
+    'bob marley', 'kurt cobain', 'jimi hendrix', 'jim morrison', 'janis joplin',
+    'hitler', 'stalin', 'napoleão', 'getúlio vargas', 'tiradentes',
+    'jesus', 'maomé', 'buda', 'deus', 'satanás',
+  ];
+
+  // Lugares absurdos / combinações impossíveis
+  const IMPLAUSIBLE_PLACES = [
+    'lua', 'marte', 'júpiter', 'espaço', 'céu', 'inferno', 'paraíso',
+  ];
+
+  // Verbos de aparição para pessoas mortas/impossíveis
+  const SIGHTING_VERBS = [
+    'está', 'foi visto', 'apareceu', 'foi encontrado', 'foi flagrado',
+    'reapareceu', 'está vivo', 'sobreviveu', 'retornou', 'voltou',
+    'chegou', 'desembarcou', 'foi avistado', 'aparece',
+  ];
+
+  const RULES = [
+    // ── REGRA ESPECIAL: pessoa famosa morta/impossível sendo avistada ──
+    {
+      id: 'dead_celebrity_sighting',
+      type: 'bad',
+      weight: 70,
+      test: t => {
+        const lower = t.toLowerCase();
+        const hasPerson = DEAD_OR_IMPLAUSIBLE.some(name => lower.includes(name));
+        const hasVerb = SIGHTING_VERBS.some(v => lower.includes(v));
+        return hasPerson && hasVerb;
+      },
+      message: 'Alegação de aparição de pessoa falecida ou figura impossível — padrão clássico de boato viral.'
+    },
+
+    // ── REGRA ESPECIAL: afirmação extraordinária sem fonte nenhuma ──
+    {
+      id: 'extraordinary_no_source',
+      type: 'bad',
+      weight: 45,
+      test: t => {
+        const lower = t.toLowerCase();
+        const hasSource = /(segundo|de acordo com|fonte:|afirma|declarou|publicou|divulgou|g1|folha|uol|bbc|reuters|agência|portal|jornal|revista)/i.test(t);
+        const isExtraordinary = /(descobriu|provou|confirmou|revelou|anunciou|está vivo|foi encontrado|está na|foi visto|reapareceu|voltou|retornou|foi flagrado)/i.test(t);
+        return isExtraordinary && !hasSource;
+      },
+      message: 'Afirmação extraordinária sem nenhuma fonte ou veículo jornalístico citado.'
+    },
+
+    // ── TEXTO MUITO CURTO + SEM FONTE = suspeito ──
+    {
+      id: 'too_short_no_source',
+      type: 'bad',
+      weight: 35,
+      test: t => {
+        const hasSource = /(segundo|de acordo com|fonte:|g1|folha|uol|bbc|reuters|agência)/i.test(t);
+        return t.trim().length < 120 && !hasSource;
+      },
+      message: 'Texto muito curto e sem fonte — notícias reais geralmente têm contexto e referências.'
+    },
+
+    // ── CAPS LOCK excessivo ──
+    {
+      id: 'caps_excess',
+      type: 'bad',
+      weight: 18,
+      test: t => {
+        const words = t.split(/\s+/).filter(w => w.length > 3);
+        if (!words.length) return false;
+        const caps = words.filter(w => w === w.toUpperCase() && /[A-ZÁÉÍÓÚÀÃÕ]/.test(w));
+        return caps.length / words.length > 0.15;
+      },
+      message: 'Excesso de letras maiúsculas — padrão sensacionalista.'
+    },
+
+    // ── Urgência artificial ──
+    {
+      id: 'urgency_words',
+      type: 'bad',
+      weight: 22,
+      test: t => /URGENTE|BREAKING|ÚLTIMO MINUTO|AGORA MESMO|CORRE!|COMPARTILHE ANTES QUE APAGUEM|ANTES QUE DELETEM/i.test(t),
+      message: 'Linguagem de urgência artificial ("URGENTE", "antes que deletem").'
+    },
+
+    // ── Conspiracionismo ──
+    {
+      id: 'conspiracy',
+      type: 'bad',
+      weight: 28,
+      test: t => /(governo (esconde|oculta|proíbe|censura)|mídia não (fala|mostra|divulga)|elite global|nova ordem mundial|querem te matar|eles não querem que você saiba|grande mídia esconde|deep state)/i.test(t),
+      message: 'Linguagem conspiracionista detectada ("governo esconde", "mídia não fala").'
+    },
+
+    // ── Cura milagrosa ──
+    {
+      id: 'cure_all',
+      type: 'bad',
+      weight: 25,
+      test: t => /(cura (todos|qualquer|todo tipo)|elimina (de vez|completamente) o (câncer|diabetes|covid)|milagre (médico|científico|natural)|médicos (odeiam|não querem|escondem)|big pharma esconde)/i.test(t),
+      message: 'Alegação de "cura milagrosa" — padrão frequente em desinformação de saúde.'
+    },
+
+    // ── Múltiplas exclamações ──
+    {
+      id: 'excl_excess',
+      type: 'bad',
+      weight: 12,
+      test: t => (t.match(/!{2,}|\?{2,}/g) || []).length >= 2,
+      message: 'Múltiplas exclamações ou interrogações consecutivas — apelo emocional exagerado.'
+    },
+
+    // ── Quantificações vagas ──
+    {
+      id: 'vague_numbers',
+      type: 'bad',
+      weight: 15,
+      test: t => /(milhões de pessoas|(pesquisa|estudo|especialistas) (mostra|comprova|revela) que|100% eficaz|funciona em \d+ dias|cientistas (descobriram|provaram|confirmaram) que)/i.test(t),
+      message: 'Quantificações ou alegações científicas vagas sem referência específica.'
+    },
+
+    // ── Share bait ──
+    {
+      id: 'share_bait',
+      type: 'bad',
+      weight: 20,
+      test: t => /(compartilhe (agora|já|urgente|antes que apaguem)|passe adiante|manda pra todo mundo|repasse para|vira viral|espalhe essa notícia)/i.test(t),
+      message: 'Apelo de compartilhamento urgente — técnica de viralização de desinformação.'
+    },
+
+    // ── Ódio político ──
+    {
+      id: 'political_hate',
+      type: 'bad',
+      weight: 18,
+      test: t => /(petralha|coxinha|comunista do lixo|fascista safado|vagabundo do pt|golpista safado)/i.test(t),
+      message: 'Linguagem política de ódio — indica viés extremo sem objetivo informativo.'
+    },
+
+    // ── Afirmações absolutas absurdas ──
+    {
+      id: 'absolute_claims',
+      type: 'bad',
+      weight: 20,
+      test: t => /(vai acabar com o (brasil|mundo|humanidade)|fim do (mundo|brasil|sistema)|nunca mais vai (existir|funcionar)|o mundo vai acabar|apocalipse (confirmado|provado)|planeta vai explodir)/i.test(t),
+      message: 'Afirmações absolutas e catastróficas sem embasamento.'
+    },
+
+    // ── Lugar implausível para pessoa ──
+    {
+      id: 'implausible_place',
+      type: 'bad',
+      weight: 40,
+      test: t => {
+        const lower = t.toLowerCase();
+        const hasPlace = IMPLAUSIBLE_PLACES.some(p => lower.includes(p));
+        const hasPerson = /(presidente|famoso|celebridade|ator|cantor|político|papa|rei|rainha)/i.test(t);
+        const hasVerb = SIGHTING_VERBS.some(v => lower.includes(v));
+        return hasPlace && (hasPerson || hasVerb);
+      },
+      message: 'Alegação de pessoa em local fisicamente impossível ou implausível.'
+    },
+
+    // ── Ausência de fonte em texto médio/longo ──
+    {
+      id: 'no_source_long',
+      type: 'warn',
+      weight: 12,
+      test: t => {
+        const hasSource = /(segundo|de acordo com|afirma|declarou|fonte:|g1|folha|uol|bbc|reuters|agência|portal|jornal)/i.test(t);
+        return !hasSource && t.length > 150;
+      },
+      message: 'Nenhuma fonte, veículo ou especialista citado no texto.'
+    },
+
+    // ─── SINAIS POSITIVOS (reduzem score) ───
+
+    {
+      id: 'has_credible_source',
+      type: 'good',
+      weight: -18,
+      test: t => /(segundo o (ministério|governo|instituto|ibge|inpe|who|oms|fiocruz|anvisa)|de acordo com (pesquisa da|estudo do|relatório|dados do)|publicado (na|no|em) (revista|jornal|portal)|g1|folha de s\.paulo|bbc brasil|reuters|agência brasil|estadão|veja|exame)/i.test(t),
+      message: 'Referência a fontes reconhecidas ou instituições — indício de credibilidade.'
+    },
+    {
+      id: 'has_date',
+      type: 'good',
+      weight: -6,
+      test: t => /\b(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b.*\d{4}|\d{1,2}\/\d{1,2}\/\d{4}/i.test(t),
+      message: 'Data completa mencionada — boa prática jornalística.'
+    },
+    {
+      id: 'balanced_language',
+      type: 'good',
+      weight: -10,
+      test: t => /(por outro lado|no entanto|em contrapartida|porém, especialistas|críticos (afirmam|apontam)|há controvérsia|segundo fontes divergentes)/i.test(t),
+      message: 'Linguagem equilibrada com múltiplos pontos de vista.'
+    },
+    {
+      id: 'neutral_verbs',
+      type: 'good',
+      weight: -8,
+      test: t => {
+        const hasSensational = /URGENTE|CHOCANTE|BOMBÁSTICO|INACREDITÁVEL/i.test(t);
+        const hasNeutral = /(informou|comunicou|divulgou|publicou|registrou|analisou|observou|apontou o relatório|segundo o levantamento)/i.test(t);
+        return !hasSensational && hasNeutral;
+      },
+      message: 'Vocabulário jornalístico neutro e técnico.'
+    }
+  ];
+
+  function analyze() {
+    const text = document.getElementById('newsText').value.trim();
+    if (text.length < 10) {
+      alert('Por favor, cole um texto com pelo menos 10 caracteres para análise.');
+      return;
+    }
+
+    document.getElementById('loading').classList.add('visible');
+    document.getElementById('result').style.display = 'none';
+
+    setTimeout(() => {
+      document.getElementById('loading').classList.remove('visible');
+      const report = runAnalysis(text);
+      renderResult(report);
+    }, 900);
+  }
+
+  function runAnalysis(text) {
+    let score = 0;
+    const triggered = [];
+
+    for (const rule of RULES) {
+      if (rule.test(text)) {
+        score += rule.weight;
+        triggered.push({ type: rule.type, message: rule.message });
+      }
+    }
+
+    // Penalidade extra: texto curtíssimo sem nenhum sinal positivo
+    const hasAnyPositive = triggered.some(s => s.type === 'good');
+    if (text.trim().length < 80 && !hasAnyPositive) {
+      score += 20;
+      triggered.push({ type: 'warn', message: 'Texto muito curto — impossível verificar contexto, autoria ou veracidade.' });
+    }
+
+    // Clamp 0–100 (score = probabilidade de ser falsa)
+    const raw = Math.max(0, Math.min(100, score));
+
+    let verdict, cls, icon, title;
+    if (raw >= 45) {
+      verdict = 'PROVAVELMENTE FALSA';
+      cls = 'fake';
+      icon = '🚨';
+      title = 'Alto risco de desinformação';
+    } else if (raw >= 20) {
+      verdict = 'INCONCLUSIVO';
+      cls = 'uncertain';
+      icon = '⚠️';
+      title = 'Verifique antes de compartilhar';
+    } else {
+      verdict = 'APARENTEMENTE CRÍVEL';
+      cls = 'true';
+      icon = '✅';
+      title = 'Baixo risco — mas sempre confirme';
+    }
+
+    const tips = {
+      fake: 'Não compartilhe sem conferir. Verifique em <strong>Agência Lupa</strong>, <strong>Aos Fatos</strong> ou <strong>G1 Fato ou Fake</strong>.',
+      uncertain: 'Sinal de alerta. Busque a notícia em ao menos dois veículos independentes antes de repassar.',
+      true: 'Sinais positivos identificados, mas análise heurística não é definitiva. Confirme sempre na fonte original.'
+    };
+
+    return { score: raw, verdict, cls, icon, title, signals: triggered, tip: tips[cls] };
+  }
+
+  function renderResult({ score, verdict, cls, icon, title, signals, tip }) {
+    const resultEl = document.getElementById('result');
+    resultEl.style.display = 'block';
+
+    const signalsHTML = signals.map(s =>
+      `<li class="signal-item">
+        <span class="signal-dot ${s.type}"></span>
+        <span>${s.message}</span>
+      </li>`
+    ).join('');
+
+    const noSignals = signals.length === 0
+      ? '<li class="signal-item"><span class="signal-dot warn"></span><span>Nenhum padrão claro identificado — texto muito curto ou neutro.</span></li>'
+      : '';
+
+    resultEl.innerHTML = `
+      <div class="result-card ${cls}" id="resultCard">
+        <div class="result-verdict">
+          <div class="verdict-icon">${icon}</div>
+          <div>
+            <div class="verdict-label">${verdict}</div>
+            <div class="verdict-title">${title}</div>
+          </div>
+        </div>
+
+        <div class="score-row">
+          <div class="score-bar-bg">
+            <div class="score-bar-fill" id="scoreBar"></div>
+          </div>
+          <div class="score-pct" id="scorePct">0%</div>
+        </div>
+
+        <div class="signals-title">Sinais detectados</div>
+        <ul class="signals-list">
+          ${signalsHTML || noSignals}
+        </ul>
+
+        <div class="divider"></div>
+        <div class="result-tip">💡 ${tip}</div>
+      </div>
+    `;
+
+    // Scroll into view
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    // Animate bar
+    setTimeout(() => {
+      document.getElementById('scoreBar').style.width = score + '%';
+      let current = 0;
+      const target = score;
+      const step = () => {
+        current = Math.min(current + 2, target);
+        document.getElementById('scorePct').textContent = current + '%';
+        if (current < target) requestAnimationFrame(step);
+      };
+      step();
+    }, 100);
+  }
+
+  function clearAll() {
+    document.getElementById('newsText').value = '';
+    document.getElementById('charCount').textContent = '0 caracteres';
+    document.getElementById('result').style.display = 'none';
+  }
+</script>
+</body>
+</html>
